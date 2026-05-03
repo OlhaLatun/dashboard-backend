@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model accounts {
+  account_id Int     @id @default(autoincrement())
+  tenant_id  Int
+  first_name String? @db.VarChar(255)
+  last_name  String  @db.VarChar(255)
+  role_id    Int
+  roles      roles   @relation(fields: [role_id], references: [role_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_accounts_role")
+  tenants    tenants @relation(fields: [tenant_id], references: [tenant_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_accounts_tenant")
+
+  @@index([role_id], map: "idx_accounts_role_id")
+  @@index([tenant_id], map: "idx_accounts_tenant_id")
+}
+
+model events {
+  event_id   Int         @id @default(autoincrement())
+  user_id    Int
+  tenant_id  Int
+  event_type String?
+  status     status_enum
+  created_at DateTime    @default(now()) @db.Timestamptz(6)
+  tenants    tenants     @relation(fields: [tenant_id], references: [tenant_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_events_tenant")
+  users      users       @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_events_user")
+
+  @@index([tenant_id], map: "idx_events_tenant_id")
+  @@index([user_id], map: "idx_events_user_id")
+}
+
+model roles {
+  role_id   Int        @id @default(autoincrement())
+  role_name String     @db.VarChar(255)
+  accounts  accounts[]
+}
+
+model sessions {
+  session_id Int       @id @default(autoincrement())
+  user_id    Int
+  tenant_id  Int
+  start_date DateTime  @db.Timestamptz(6)
+  end_date   DateTime? @db.Timestamptz(6)
+  tenants    tenants   @relation(fields: [tenant_id], references: [tenant_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_sessions_tenant")
+  users      users     @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_sessions_user")
+
+  @@index([tenant_id], map: "idx_sessions_tenant_id")
+  @@index([user_id], map: "idx_sessions_user_id")
+}
+
+model tenants {
+  tenant_id    Int            @id @default(autoincrement())
+  name         String?        @db.VarChar(255)
+  accounts     accounts[]
+  events       events[]
+  sessions     sessions[]
+  transactions transactions[]
+  users        users[]
+}
+
+model transactions {
+  transaction_id Int           @id @default(autoincrement())
+  user_id        Int
+  tenant_id      Int
+  amount         Decimal       @db.Decimal(10, 2)
+  currency       currency_enum
+  created_at     DateTime      @default(now()) @db.Timestamptz(6)
+  tenants        tenants       @relation(fields: [tenant_id], references: [tenant_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_transactions_tenant")
+  users          users         @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_transactions_user")
+
+  @@index([tenant_id], map: "idx_transactions_tenant_id")
+  @@index([user_id], map: "idx_transactions_user_id")
+}
+
+model users {
+  user_id      Int            @id @default(autoincrement())
+  tenant_id    Int
+  first_name   String?        @db.VarChar(255)
+  last_name    String         @db.VarChar(255)
+  created_at   DateTime       @default(now()) @db.Timestamptz(6)
+  events       events[]
+  sessions     sessions[]
+  transactions transactions[]
+  tenants      tenants        @relation(fields: [tenant_id], references: [tenant_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_users_tenant")
+
+  @@index([tenant_id], map: "idx_users_tenant_id")
+}
+
+enum currency_enum {
+  EUR
+  USD
+}
+
+enum status_enum {
+  warn
+  error
+  success
+}
